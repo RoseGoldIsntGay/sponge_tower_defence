@@ -94,9 +94,10 @@ class MacroSteps:
         (KeyCode.from_char("3"), (473, 601), 0),
         (KeyCode.from_char("3"), (201, 646), 0),
         (KeyCode.from_char("1"), (1293, 905), 5),
-        (KeyCode.from_char("5"), (950, 685), 2),
+        (KeyCode.from_char("2"), (811, 583), 5),
         (KeyCode.from_char("6"), (677, 738), 2),
         (KeyCode.from_char("4"), (20, 860), 3),
+        (KeyCode.from_char("5"), (950, 685), 2),
         # (KeyCode.from_char("4"), (540, 750), 5),
         # (KeyCode.from_char("4"), (390, 613), 3),
     ]
