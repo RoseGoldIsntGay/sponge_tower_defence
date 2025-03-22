@@ -7,6 +7,8 @@ def setup_logger(name: str | None = None) -> logging.Logger:
     logger = logging.getLogger(name)
     logger.setLevel(logging.DEBUG)
 
+    os.makedirs("logs", exist_ok=True)
+
     file_handler = logging.FileHandler(
         os.path.join("logs", f"log_{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.log")
     )
