@@ -49,8 +49,9 @@ class MacroState(Enum):
     IDLE = 0
     REPLAY = 1
     PLACING_UNITS = 2
-    UPGRADING_UNITS = 3
-    SCREENSHOTTING_REWARDS = 4
+    OPENING_UNITS_MENU = 3
+    UPGRADING_UNITS = 4
+    SCREENSHOTTING_REWARDS = 5
 
 
 class Macro:
@@ -60,21 +61,31 @@ class Macro:
     previous_timestamp = time.time()
     start_timestamp = time.time()
     last_report_timestamp = time.time() - 600
+    upgrade_pointer = 0
     win_timestamps = []
     settings = Settings(webhook_url=env("WEBHOOK_URL"))
 
     def reset_variables(self):
-        pass
+        self.state = MacroState.IDLE
+        self.upgrade_pointer = 0
 
 
 class MacroSteps:
     start_wave_position = (950, 780)
     units = [
-        (KeyCode.from_char("3"), (1200, 600), 0),
-        (KeyCode.from_char("3"), (1500, 700), 3),
-        (KeyCode.from_char("1"), (500, 700), 18),
+        (KeyCode.from_char("3"), (78, 808), 0),
+        (KeyCode.from_char("3"), (500, 870), 0),
+        (KeyCode.from_char("6"), (825, 462), 7),
+        (KeyCode.from_char("1"), (787, 480), 7),
     ]
     unit_screen_location = (1835, 434)
+    unit_upgrade_locations = [
+        (1543, 437, 1700, 460),
+        (1348, 437, 1490, 460),
+        (1743, 437, 1900, 460),
+        (1552, 747, 1694, 771),
+        # (1761, 749, 1888, 771),
+    ]
     unit_upgrade_location = (1600, 530)
     rewards_location = (624, 805)
 
@@ -150,6 +161,8 @@ while True:
                     macro.state = MacroState.REPLAY
                     print(macro.state)
             case MacroState.REPLAY:
+                macro.reset_variables()
+
                 click_position(
                     position=(
                         UIElements.replay["area"][0] + 10,
@@ -169,17 +182,31 @@ while True:
                     send_key(keybind)
                     click_position(position)
 
-                macro.state = MacroState.UPGRADING_UNITS
+                macro.state = MacroState.OPENING_UNITS_MENU
                 print(macro.state)
-            case MacroState.UPGRADING_UNITS:
+            case MacroState.OPENING_UNITS_MENU:
                 units = imagesearcharea(
                     **UIElements.units,
                 )
 
-                if units:
+                if units or time.time() - macro.previous_timestamp > 10:
                     click_position(MacroSteps.unit_screen_location)
 
-                click_position(MacroSteps.unit_upgrade_location)
+                    macro.state = MacroState.UPGRADING_UNITS
+            case MacroState.UPGRADING_UNITS:
+                for i, location in enumerate(MacroSteps.unit_upgrade_locations):
+                    if i < macro.upgrade_pointer:
+                        continue
+
+                    text = pytesseract.image_to_string(
+                        preprocess_image(screenshot(region=location))
+                    ).strip()
+
+                    if text != "Upgrade [MAX]":
+                        click_position(position=(location[0] + 40, location[1] + 100))
+                        break
+                    else:
+                        macro.upgrade_pointer += 1
 
                 text = pytesseract.image_to_string(
                     preprocess_image(screenshot(region=UIElements.replay["area"]))
