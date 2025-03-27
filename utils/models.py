@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from io import BytesIO
 from typing import List
 
 
@@ -42,3 +43,4 @@ class MacroModel:
     start_timestamp: float
     win_timestamps: List[float]
     rewards: Rewards
+    rank_screenshot: BytesIO | None = None

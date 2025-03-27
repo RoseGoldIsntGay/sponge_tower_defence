@@ -1,5 +1,5 @@
-import logging
 import os
+import re
 import threading
 import time
 from datetime import datetime
@@ -124,9 +124,8 @@ def move_mouse(x: int, y: int) -> None:
 def click_position(
     position: Tuple[int, int], click_amount: int = 1, sleep: float = 0.2
 ) -> None:
-    move_mouse(*position)
-
     for _ in range(click_amount):
+        move_mouse(*position)
         pydirectinput.click()
         time.sleep(sleep)
 
@@ -212,6 +211,7 @@ def main() -> None:
                         macro.state = MacroState.UPGRADING_UNITS
                         logger.debug(f"{macro.state=}")
                 case MacroState.UPGRADING_UNITS:
+
                     for i, location in enumerate(MacroSteps.unit_upgrade_locations):
                         if i < macro.upgrade_pointer:
                             continue
@@ -222,7 +222,7 @@ def main() -> None:
 
                         if text != "Upgrade [MAX]":
                             click_position(
-                                position=(location[0] + 40, location[1] + 100)
+                                position=(location[0] + 40, location[1] + 100), sleep=0
                             )
                             break
                         else:

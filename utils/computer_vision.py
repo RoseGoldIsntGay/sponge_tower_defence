@@ -1,7 +1,6 @@
-from typing import Tuple
-
 import cv2
 import numpy as np
+import pytesseract
 from numpy import ndarray
 from PIL import ImageGrab
 from PIL.Image import Image
@@ -40,3 +39,7 @@ def screenshot(region: tuple[int, int, int, int] | None = None) -> Image:
         im = im.crop((region[0], region[1], region[2], region[3]))
 
     return im
+
+
+def screenshot_get_text(region: tuple[int, int, int, int]) -> str:
+    return pytesseract.image_to_string(preprocess_image(screenshot(region))).strip()

@@ -1,9 +1,10 @@
-import logging
 import os
+import re
 import threading
 import time
 from datetime import datetime
 from enum import Enum
+from io import BytesIO
 from pathlib import Path
 from typing import Tuple
 
@@ -15,7 +16,7 @@ from pynput import keyboard
 from pynput.keyboard import Key, KeyCode
 from win32gui import FindWindow, GetForegroundWindow
 
-from utils.computer_vision import preprocess_image, screenshot
+from utils.computer_vision import screenshot, screenshot_get_text
 from utils.imagesearch import imagesearcharea
 from utils.log import setup_logger
 from utils.models import MacroModel, Rewards
@@ -41,6 +42,8 @@ KEYBOARD_CONTROLLER = keyboard.Controller()
 
 MACRO_KEYBIND = Key.f1
 
+UPGRADE_REGEX = re.compile(r"Upgrade \[(\d+)\]")
+
 
 def get_asset(asset_name: str) -> str:
     return os.path.join(
@@ -62,19 +65,24 @@ class MacroState(Enum):
 class Macro:
     toggled = False
     layouts = [0]
+
     state: MacroState = MacroState.IDLE
+    upgrade_pointer = 0
+    saved_level_screenshot = False
+
     previous_timestamp = time.time()
     start_timestamp = time.time()
     last_report_timestamp = time.time() - 560
     last_diconnect_check_timestamp = 0.0
-    upgrade_pointer = 0
     win_timestamps = []
+    rank_screenshot: BytesIO | None = None
     rewards = Rewards()
     settings = Settings(webhook_url=env("WEBHOOK_URL"))
 
     def reset_variables(self):
         self.state = MacroState.IDLE
         self.upgrade_pointer = 0
+        self.saved_level_screenshot = False
 
     def reconnect(self):
         self.reset_variables()
@@ -91,27 +99,26 @@ class Macro:
 class MacroSteps:
     start_wave_position = (950, 780)
     units = [
-        (KeyCode.from_char("3"), (473, 601), 0),
-        (KeyCode.from_char("3"), (201, 646), 0),
+        (KeyCode.from_char("3"), (423, 587), 0),
+        (KeyCode.from_char("3"), (20, 706), 0),
         (KeyCode.from_char("1"), (1293, 905), 5),
-        (KeyCode.from_char("2"), (811, 583), 5),
+        (KeyCode.from_char("5"), (950, 685), 4),
         (KeyCode.from_char("6"), (677, 738), 2),
-        (KeyCode.from_char("4"), (20, 860), 3),
-        (KeyCode.from_char("5"), (950, 685), 2),
+        (KeyCode.from_char("2"), (811, 583), 2),
+        # (KeyCode.from_char("4"), (20, 860), 3),
         # (KeyCode.from_char("4"), (540, 750), 5),
         # (KeyCode.from_char("4"), (390, 613), 3),
     ]
     unit_screen_location = (1835, 434)
-    # unit_upgrade_location = (1600, 530)
     unit_upgrade_locations = [
         (1543, 437, 1700, 460),
         (1348, 437, 1490, 460),
         (1743, 437, 1900, 460),
         (1552, 747, 1694, 771),
-        (1761, 749, 1888, 771),
+        (1743, 747, 1900, 771),
     ]
-    unit_upgrade_location = (1390, 530)
     rewards_location = (624, 805)
+    xp_bar_location = (783, 910, 1136, 942)
 
     disconnect_location = (890, 428, 1026, 450)
 
@@ -232,9 +239,9 @@ def main() -> None:
     while True:
         if macro.toggled and GetForegroundWindow() == roblox_hwnd:
             if time.time() - macro.last_diconnect_check_timestamp > 10:
-                disconnect_message = pytesseract.image_to_string(
-                    preprocess_image(screenshot(region=MacroSteps.disconnect_location))
-                ).strip()
+                disconnect_message = screenshot_get_text(
+                    region=MacroSteps.disconnect_location
+                )
 
                 logger.debug(f"Checking for disconnect, {disconnect_message=}")
 
@@ -245,9 +252,9 @@ def main() -> None:
 
             match macro.state:
                 case MacroState.IDLE:
-                    text = pytesseract.image_to_string(
-                        preprocess_image(screenshot(region=UIElements.replay["area"]))
-                    ).strip()
+                    text = screenshot_get_text(region=UIElements.replay["area"])
+
+                    print(text)
 
                     if "Replay" in text:
                         macro.state = MacroState.REPLAY
@@ -294,21 +301,45 @@ def main() -> None:
                         if i < macro.upgrade_pointer:
                             continue
 
-                        text = pytesseract.image_to_string(
-                            preprocess_image(screenshot(region=location))
-                        ).strip()
+                        text = screenshot_get_text(region=location)
 
                         if text != "Upgrade [MAX]":
-                            click_position(
-                                position=(location[0] + 40, location[1] + 100)
-                            )
+                            upgrade_match = UPGRADE_REGEX.match(text)
+
+                            if upgrade_match:
+                                upgrade_amount = int(upgrade_match.group(1))
+
+                                click_position(
+                                    position=(location[0] + 40, location[1] + 100),
+                                    sleep=0.5,
+                                    click_amount=5 - upgrade_amount,
+                                )
+                            else:
+                                click_position(
+                                    position=(location[0] + 40, location[1] + 100),
+                                    sleep=0,
+                                )
                             break
                         else:
                             macro.upgrade_pointer += 1
 
-                    text = pytesseract.image_to_string(
-                        preprocess_image(screenshot(region=UIElements.replay["area"]))
-                    ).strip()
+                    if (
+                        not macro.saved_level_screenshot
+                        and macro.upgrade_pointer
+                        == len(MacroSteps.unit_upgrade_locations)
+                    ):
+                        level_screenshot = screenshot(region=MacroSteps.xp_bar_location)
+
+                        screenshot_buffer = BytesIO()
+
+                        level_screenshot.save(screenshot_buffer, format="PNG")
+                        screenshot_buffer.seek(0)
+
+                        macro.rank_screenshot = screenshot_buffer
+
+                        macro.saved_level_screenshot = True
+
+                    text = screenshot_get_text(region=UIElements.replay["area"])
 
                     if "Replay" in text:
                         macro.state = MacroState.SCREENSHOTTING_REWARDS
@@ -322,7 +353,7 @@ def main() -> None:
                             coins=90,
                             buckets_of_chum=5,
                             season_xp=250,
-                            xp=512.5,
+                            xp=1025,
                         )
                     )
 
@@ -337,6 +368,7 @@ def main() -> None:
                                     start_timestamp=macro.start_timestamp,
                                     win_timestamps=macro.win_timestamps,
                                     rewards=macro.rewards,
+                                    rank_screenshot=macro.rank_screenshot,
                                 ),
                             )
                         ).start()

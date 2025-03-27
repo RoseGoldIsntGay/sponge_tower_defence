@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from io import BytesIO
 
 import numpy as np
 import requests
@@ -7,7 +8,6 @@ from utils.models import MacroModel
 
 
 def send_rewards_log(url: str, timestamp: datetime, macro: MacroModel) -> None:
-
     uptime: timedelta = timestamp.replace(microsecond=0) - datetime.fromtimestamp(
         macro.start_timestamp
     ).replace(microsecond=0)
@@ -25,4 +25,9 @@ def send_rewards_log(url: str, timestamp: datetime, macro: MacroModel) -> None:
             "content": f"Rewards from <t:{int(timestamp.timestamp())}>:\n```{summary}```",
             "username": "Rewards Bot",
         },
+        files=(
+            {"file": ("screenshot.png", macro.rank_screenshot, "image/png")}
+            if macro.rank_screenshot
+            else None
+        ),
     )
