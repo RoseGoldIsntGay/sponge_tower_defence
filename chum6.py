@@ -102,7 +102,7 @@ class MacroSteps:
         (KeyCode.from_char("3"), (423, 587), 0),
         (KeyCode.from_char("3"), (20, 706), 0),
         (KeyCode.from_char("1"), (1293, 905), 5),
-        (KeyCode.from_char("5"), (950, 685), 4),
+        (KeyCode.from_char("5"), (943, 679), 4),
         (KeyCode.from_char("6"), (677, 738), 2),
         (KeyCode.from_char("2"), (811, 583), 2),
         # (KeyCode.from_char("4"), (20, 860), 3),
@@ -111,10 +111,11 @@ class MacroSteps:
     ]
     unit_screen_location = (1835, 434)
     unit_upgrade_locations = [
-        (1543, 437, 1700, 460),
         (1348, 437, 1490, 460),
+        (1543, 437, 1700, 460),
         (1743, 437, 1900, 460),
-        (1552, 747, 1694, 771),
+        (1348, 747, 1490, 771),
+        (1543, 747, 1700, 771),
         (1743, 747, 1900, 771),
     ]
     rewards_location = (624, 805)
