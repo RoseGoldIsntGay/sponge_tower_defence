@@ -101,7 +101,7 @@ class MacroSteps:
     units = [
         (KeyCode.from_char("3"), (423, 587), 0),
         (KeyCode.from_char("3"), (20, 706), 0),
-        (KeyCode.from_char("1"), (1293, 905), 5),
+        (KeyCode.from_char("1"), (1592, 936), 5),
         (KeyCode.from_char("5"), (943, 679), 4),
         (KeyCode.from_char("6"), (677, 738), 2),
         (KeyCode.from_char("2"), (811, 583), 2),

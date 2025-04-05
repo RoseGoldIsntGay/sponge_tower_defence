@@ -7,7 +7,7 @@ from typing import List
 
 @dataclass
 class Rewards:
-    bubbles: float = 0
+    challenge_tokens: float = 0
     gems: float = 0
     coins: float = 0
     buckets_of_chum: float = 0
@@ -15,7 +15,7 @@ class Rewards:
     xp: float = 0
 
     def add(self, reward: Rewards) -> None:
-        self.bubbles += reward.bubbles
+        self.challenge_tokens += reward.challenge_tokens
         self.gems += reward.gems
         self.coins += reward.coins
         self.buckets_of_chum += reward.buckets_of_chum
@@ -23,11 +23,11 @@ class Rewards:
         self.xp += reward.xp
 
     def __str__(self) -> str:
-        return f"Bubbles: {self.bubbles}\nGems: {self.gems}\nCoins: {self.coins}\nBuckets of Chum: {self.buckets_of_chum}\nSeason XP: {self.season_xp}\nXP: {self.xp}"
+        return f"Challenge Tokens: {self.challenge_tokens}\nGems: {self.gems}\nCoins: {self.coins}\nBuckets of Chum: {self.buckets_of_chum}\nSeason XP: {self.season_xp}\nXP: {self.xp}"
 
     def calculate_hourly_rate(self, duration: float) -> Rewards:
         hourly_rate = Rewards(
-            bubbles=round(self.bubbles / duration * 360000) / 100,
+            challenge_tokens=round(self.challenge_tokens / duration * 360000) / 100,
             gems=round(self.gems / duration * 360000) / 100,
             coins=round(self.coins / duration * 360000) / 100,
             buckets_of_chum=round(self.buckets_of_chum / duration * 360000) / 100,
